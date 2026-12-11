@@ -1,0 +1,114 @@
+{% set is_login = mode == "login" %}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ _("Log in") if is_login else _("Sign up") }} · highliyt.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="auth">
+  <main class="auth-main">
+    <a class="logo" href="/">highliyt.</a>
+
+    <div class="auth-box">
+      <h1>{{ _("Log in") if is_login else _("Sign up") }}</h1>
+      <p class="auth-sub">
+        {{ _("Please log in to continue to your account.") if is_login
+           else _("Create an account to save and review what you read.") }}
+      </p>
+
+      {% if error %}<div class="alert" role="alert">{{ _(error) }}</div>{% endif %}
+
+      <form class="auth-form" method="post" action="/{{ mode }}">
+        {% if not is_login %}
+        <div class="field">
+          <input id="name" name="name" type="text" value="{{ form.name or '' }}" placeholder=" "
+                 autocomplete="name" maxlength="80" required>
+          <label for="name">{{ _("Your name") }}</label>
+        </div>
+        {% endif %}
+
+        <div class="field">
+          <input id="email" name="email" type="email" value="{{ form.email or '' }}" placeholder=" "
+                 autocomplete="{{ 'username' if is_login else 'email' }}" maxlength="254" required>
+          <label for="email">{{ _("Email") }}</label>
+        </div>
+
+        <div class="field field-password">
+          <input id="password" name="password" type="password" placeholder=" "
+                 autocomplete="{{ 'current-password' if is_login else 'new-password' }}"
+                 {% if not is_login %}minlength="8"{% endif %} maxlength="128" required>
+          <label for="password">{{ _("Password") }}</label>
+          <button type="button" class="field-eye" aria-label="{{ _('Show password') }}"
+                  data-show="{{ _('Show password') }}" data-hide="{{ _('Hide password') }}">
+            <svg class="i-off" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="m2 2 20 20"/></svg>
+            <svg class="i-on" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+
+        {% if is_login %}
+        <label class="check">
+          <input id="remember" type="checkbox" name="remember" value="1" {% if form.remember %}checked{% endif %}>
+          <span>{{ _("Keep me logged in") }}</span>
+        </label>
+        {% endif %}
+
+        <button class="btn btn-primary btn-block" type="submit">
+          {{ _("Sign in") if is_login else _("Sign up") }}
+        </button>
+      </form>
+
+      {% if google %}
+      <div class="divider">{{ _("or") }}</div>
+      <a class="btn btn-outline btn-block" id="google" href="/auth/google?remember=1">
+        {{ _("Sign in with Google") if is_login else _("Continue with Google") }}
+        <img src="/static/img/google-g.svg" alt="" width="22" height="22">
+      </a>
+      {% endif %}
+
+      <p class="auth-switch">
+        {% if is_login %}
+          {{ _("Need an account?") }} <a href="/register">{{ _("Create one") }}</a>
+        {% else %}
+          {{ _("Already have an account?") }} <a href="/login">{{ _("Sign in") }}</a>
+        {% endif %}
+      </p>
+    </div>
+
+    <nav class="auth-lang" aria-label="Language">
+      {% for code, label in [("en", "English"), ("uz", "O‘zbekcha"), ("ru", "Русский")] %}
+        <a href="/lang/{{ code }}?next=/{{ mode }}" {% if code == lang %}aria-current="true"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </main>
+
+  <div class="auth-hero" aria-hidden="true"></div>
+</div>
+
+<script>
+  // Parolni ko'rsatish / yashirish
+  document.querySelectorAll(".field-eye").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = btn.parentElement.querySelector("input");
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.classList.toggle("is-on", show);
+      btn.setAttribute("aria-label", show ? btn.dataset.hide : btn.dataset.show);
+    });
+  });
+  // Google orqali kirishda ham "Keep me logged in" hisobga olinadi
+  const remember = document.getElementById("remember");
+  const google = document.getElementById("google");
+  if (remember && google) {
+    const sync = () => { google.href = "/auth/google?remember=" + (remember.checked ? 1 : 0); };
+    remember.addEventListener("change", sync);
+    sync();
+  }
+</script>
+</body>
+</html>

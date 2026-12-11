@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_card.html" import card with context %}
+{% block title %}{{ heading_raw or _(heading) }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{% if query %}{{ _("Results for “{q}”", q=query) }}{% else %}{{ heading_raw or _(heading) }}{% endif %}</h1>
+  <span class="spacer"></span>
+
+  {% if notebook %}
+  <div class="dropdown">
+    <button class="icon-btn" type="button" data-menu="menu-nb" aria-label="{{ _('Notebook actions') }}">{{ icon("more") }}</button>
+    <div class="menu menu-right" id="menu-nb" hidden>
+      <a href="/new?notebook={{ notebook.id }}">{{ icon("pencil") }} {{ _("New Note") }}</a>
+            <a href="/export?notebook={{ notebook.id }}">{{ icon("file-text") }} {{ _("Export PDF") }}</a>
+      <button type="button" data-dialog="dlg-rename">{{ icon("pencil") }} {{ _("Rename") }}</button>
+      <form method="post" action="/notebooks/{{ notebook.id }}/delete" data-confirm="{{ _('Move this notebook and its items to Trash?') }}">
+        <button class="danger">{{ icon("trash") }} {{ _("Move to Trash") }}</button>
+      </form>
+    </div>
+  </div>
+  <dialog id="dlg-rename">
+    <form method="post" action="/notebooks/{{ notebook.id }}/rename">
+      <h2>{{ _("Rename notebook") }}</h2>
+      <input class="input" name="name" maxlength="100" required value="{{ notebook.name }}">
+      <div class="dialog-actions">
+        <button class="btn btn-outline btn-sm" type="button" data-close>{{ _("Cancel") }}</button>
+        <button class="btn btn-primary btn-sm">{{ _("Save") }}</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+
+  {% if trash and items %}
+  <form method="post" action="/trash/empty" data-confirm="{{ _('Delete everything in Trash forever?') }}">
+    <button class="btn btn-danger-outline btn-sm">{{ _("Empty Trash") }}</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if trash %}<p class="muted page-note">{{ _("Items in Trash are deleted forever after 30 days.") }}</p>{% endif %}
+
+{% if found_notebooks %}
+<div class="tags page-note">
+  {% for nb in found_notebooks %}<a class="chip" href="/notebooks/{{ nb.id }}">{{ icon("folder") }} {{ nb.name }}</a>{% endfor %}
+</div>
+{% endif %}
+
+{% if items %}
+  <div class="cards">{% for it in items %}{{ card(it, trash=trash) }}{% endfor %}</div>
+{% elif not found_notebooks %}
+  <div class="empty">{{ _(empty) }}</div>
+{% endif %}
+{% endblock %}

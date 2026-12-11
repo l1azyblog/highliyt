@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="{{ lang }}" data-view="grid">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · highliyt.</title>
+  <script>try { document.documentElement.dataset.view = localStorage.getItem("view") || "grid"; } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+{% set path = request.url.path %}
+{% if me %}
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="logo" href="/">highliyt.</a>
+
+    <div class="dropdown">
+      <button class="btn btn-ink btn-block" type="button" data-menu="menu-add">{{ icon("plus") }} {{ _("Add Content") }}</button>
+      <div class="menu" id="menu-add" hidden>
+        <button type="button" data-dialog="dlg-notebook">{{ icon("folder") }} {{ _("New Notebook") }}</button>
+        <a href="/new{% if notebook %}?notebook={{ notebook.id }}{% endif %}">{{ icon("pencil") }} {{ _("New Note") }}</a>
+        <a href="/practice/quiz">{{ icon("check-square") }} {{ _("New Test") }}</a>
+      </div>
+    </div>
+
+    <hr>
+    <div class="nav-label">{{ _("Quick Access") }}</div>
+    <nav class="nav">
+      <a href="/" {% if path == "/" %}aria-current="page"{% endif %}>{{ icon("file-text") }} {{ _("Home") }}</a>
+      <a href="/saved" {% if path == "/saved" %}aria-current="page"{% endif %}>{{ icon("star") }} {{ _("Saved") }}</a>
+      <a href="/practice" {% if path.startswith("/practice") %}aria-current="page"{% endif %}>{{ icon("check-square") }} {{ _("Tests") }}</a>
+    </nav>
+
+    <hr>
+    <div class="nav-label">{{ _("Notebooks") }}</div>
+    <nav class="nav">
+      {% for nb in nav_notebooks %}
+        <a href="/notebooks/{{ nb.id }}"
+           {% if path == "/notebooks/" ~ nb.id or (item is defined and item.notebook_id == nb.id) %}aria-current="page"{% endif %}>
+          {{ icon("folder") }}<span class="nav-text">{{ nb.name }}</span><span class="count">({{ nb.count }})</span>
+        </a>
+      {% endfor %}
+    </nav>
+
+    <hr>
+    <nav class="nav">
+      <a href="/trash" {% if path == "/trash" %}aria-current="page"{% endif %}>{{ icon("trash") }} {{ _("Trash") }}</a>
+    </nav>
+
+    <div class="sidebar-user dropdown">
+      <button class="user-btn" type="button" data-menu="menu-user">
+        <span class="avatar">{{ (me.name or me.email)[:1]|upper }}</span>
+        <span class="name">{{ me.name }}</span>
+        {{ icon("burger") }}
+      </button>
+      <div class="menu menu-up" id="menu-user" hidden>
+        <a href="/settings">{{ icon("settings") }} {{ _("Settings") }}</a>
+        <form method="post" action="/logout">
+          <button class="danger">{{ icon("log-out") }} {{ _("Log out") }}</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" type="button" aria-label="{{ _('Menu') }}">{{ icon("menu") }}</button>
+      <form class="search" action="/search" role="search">
+        {{ icon("search") }}
+        <input name="q" value="{{ query or '' }}" aria-label="{{ _('Search') }}"
+               placeholder="{{ _('Search highlights, notebooks and notes…') }}">
+      </form>
+      {% block toolbar %}
+      <div class="view-toggle">
+        <button type="button" data-view-btn="grid" aria-label="{{ _('Grid view') }}">{{ icon("grid") }}</button>
+        <button type="button" data-view-btn="list" aria-label="{{ _('List view') }}">{{ icon("list") }}</button>
+      </div>
+      {% endblock %}
+    </header>
+{% else %}
+  <header class="public-top">
+    <a class="logo" href="/">highliyt.</a>
+    <a class="btn btn-outline btn-sm" href="/login">{{ _("Log in") }}</a>
+  </header>
+{% endif %}
+
+    <main class="content {% block content_class %}{% endblock %}">{% block content %}{% endblock %}</main>
+
+{% if me %}
+  </div>
+</div>
+
+<dialog id="dlg-notebook">
+  <form method="post" action="/notebooks">
+    <h2>{{ _("New Notebook") }}</h2>
+    <input class="input" name="name" maxlength="100" required placeholder="{{ _('e.g. Climate policy') }}">
+    <div class="dialog-actions">
+      <button class="btn btn-outline btn-sm" type="button" data-close>{{ _("Cancel") }}</button>
+      <button class="btn btn-primary btn-sm">{{ _("Create") }}</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+<script src="/static/app.js" defer></script>
+</body>
+</html>

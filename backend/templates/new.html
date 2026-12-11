@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ _("New Note") }}{% endblock %}
+{% block toolbar %}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ _("New Note") }}</h1></div>
+
+{% if not nav_notebooks %}
+  <div class="empty">
+    {{ _("Create a notebook first.") }}
+    <p><button class="btn btn-primary btn-sm" type="button" data-dialog="dlg-notebook">{{ _("New Notebook") }}</button></p>
+  </div>
+{% else %}
+<form class="panel form-grid" method="post" action="/new">
+  {% if error %}<div class="alert">{{ _(error) }}</div>{% endif %}
+
+  <label class="label">{{ _("Notebook") }}
+    <select class="select" name="notebook_id" required>
+      {% for nb in nav_notebooks %}
+        <option value="{{ nb.id }}" {% if nb.id == form.notebook_id %}selected{% endif %}>{{ nb.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label class="label">{{ _("Type") }}
+    <select class="select" name="kind">
+      {% for k, label in [("term", "Term or abbreviation"), ("formula", "Formula or unit"), ("passage", "Sentence or passage")] %}
+        <option value="{{ k }}" {% if form.kind == k %}selected{% endif %}>{{ _(label) }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label class="label">{{ _("Term or passage") }}
+    <textarea class="textarea textarea-sm" name="text" maxlength="2000" required>{{ form.text or "" }}</textarea>
+  </label>
+
+  <label class="label">{{ _("Explanation") }}
+    <textarea class="textarea" name="explanation" maxlength="20000" required>{{ form.explanation or "" }}</textarea>
+  </label>
+
+  <label class="label">
+    <span>{{ _("Source link") }} <span class="hint">· {{ _("optional") }}</span></span>
+    <input class="input" type="url" name="source_url" maxlength="2000" value="{{ form.source_url or '' }}" placeholder="https://">
+  </label>
+
+  <label class="label">
+    <span>{{ _("Tags") }} <span class="hint">· {{ _("comma separated") }}</span></span>
+    <input class="input" name="tags" value="{{ form.tags or '' }}" placeholder="climate, transport">
+  </label>
+
+  <div class="row">
+    <button class="btn btn-primary btn-sm">{{ _("Save") }}</button>
+    <a class="btn btn-outline btn-sm" href="/">{{ _("Cancel") }}</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

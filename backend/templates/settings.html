@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Settings") }}{% endblock %}
+{% block toolbar %}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ _("Settings") }}</h1></div>
+
+{% if notice %}<div class="notice">{{ _(notice) }}</div>{% endif %}
+{% if alert %}<div class="alert">{{ _(alert) }}</div>{% endif %}
+
+<section class="panel">
+  <h2 class="panel-title">{{ _("Profile") }}</h2>
+  <form class="form-grid" method="post" action="/settings/profile">
+    <label class="label">{{ _("Name") }}
+      <input class="input" name="name" maxlength="80" required value="{{ account.name }}">
+    </label>
+    <label class="label">{{ _("Language") }}
+      <select class="select" name="lang">
+        {% for code, label in [("en", "English"), ("uz", "O‘zbekcha"), ("ru", "Русский")] %}
+          <option value="{{ code }}" {% if code == account.lang %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div><button class="btn btn-primary btn-sm">{{ _("Save") }}</button></div>
+  </form>
+</section>
+
+<section class="panel" id="email">
+  <h2 class="panel-title">{{ _("Email") }}</h2>
+  <form class="form-grid" method="post" action="/settings/email">
+    <label class="label">{{ _("New email") }}
+      <input class="input" type="email" name="email" maxlength="254" required value="{{ account.email }}" autocomplete="email">
+    </label>
+    {% if account.has_password %}
+    <label class="label">{{ _("Current password") }}
+      <input class="input" type="password" name="password" autocomplete="current-password" required>
+      <span class="hint">{{ _("Confirm with your current password.") }}</span>
+    </label>
+    {% endif %}
+    {% if account.google %}<p class="hint">✓ {{ _("Google sign-in keeps working after you change your email.") }}</p>{% endif %}
+    <div><button class="btn btn-primary btn-sm">{{ _("Change email") }}</button></div>
+  </form>
+</section>
+
+<section class="panel" id="password">
+  <h2 class="panel-title">{{ _("Password") }}</h2>
+  <form class="form-grid" method="post" action="/settings/password">
+    {% if account.has_password %}
+      <label class="label">{{ _("Current password") }}
+        <input class="input" type="password" name="current" autocomplete="current-password" required>
+      </label>
+    {% else %}
+      <p class="hint">{{ _("You sign in with Google. Set a password to also sign in with email.") }}</p>
+    {% endif %}
+    <label class="label">{{ _("New password") }}
+      <input class="input" type="password" name="new" autocomplete="new-password" minlength="8" maxlength="128" required>
+    </label>
+    <div><button class="btn btn-primary btn-sm">{{ _("Update password") if account.has_password else _("Set password") }}</button></div>
+  </form>
+</section>
+
+<section class="panel">
+  <h2 class="panel-title">{{ _("Your data") }}</h2>
+  <p class="hint" style="margin-bottom:12px">{{ _("Download all your notebooks as a PDF.") }}</p>
+  <a class="btn btn-outline btn-sm" href="/export">{{ icon("file-text") }} {{ _("Download (PDF)") }}</a>
+</section>
+
+<section class="panel panel-danger">
+  <h2 class="panel-title">{{ _("Delete account") }}</h2>
+  <p class="hint" style="margin-bottom:12px">{{ _("Your account and all data will be deleted forever. This cannot be undone.") }}</p>
+  <form method="post" action="/account/delete" data-confirm="{{ _('Delete my account forever?') }}">
+    <button class="btn btn-danger-outline btn-sm">{{ _("Delete account") }}</button>
+  </form>
+</section>
+{% endblock %}
