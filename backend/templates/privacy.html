@@ -1,29 +1,36 @@
 {% extends "base.html" %}
-{% block title %}Maxfiylik siyosati{% endblock %}
+{% block title %}Privacy Policy{% endblock %}
+{% block toolbar %}{% endblock %}
 {% block content %}
-<h1>Maxfiylik siyosati</h1>
-<div class="card">
-  <h3 style="margin-top:0">Nimalarni saqlaymiz</h3>
-  <ul>
-    <li><b>Akkaunt:</b> email va parolning shifrlangan hash'i (asl parol saqlanmaydi).</li>
-    <li><b>Siz saqlagan yozuvlar:</b> belgilangan so'z yoki gap, uning izohi, atrofidagi gap va sahifa manzili. Faqat "Saqlash" tugmasini bosganingizda.</li>
-    <li><b>Takrorlash holati:</b> qaysi yozuvni qachon takrorlash kerakligi.</li>
-    <li><b>Cookie:</b> faqat kirganingizni bildiruvchi bitta "token" cookie. Reklama yoki kuzatuv cookie'lari yo'q.</li>
-  </ul>
-  <h3>Uchinchi tomon xizmatlari</h3>
-  <ul>
-    <li><b>Lug'at:</b> belgilangan bitta so'z ma'nosini olish uchun serverimiz orqali dictionaryapi.dev ga yuboriladi. Natija foydalanuvchiga bog'lanmagan holda keshlanadi.</li>
-    <li><b>Gemini:</b> gap izohi uchun matn brauzeringizdan to'g'ridan-to'g'ri Google Gemini API'ga <i>sizning o'z kalitingiz</i> bilan yuboriladi. Kalit va bu matnlar serverimizga kelmaydi; Google shartlari amal qiladi.</li>
-  </ul>
-  <h3>Kengaytma</h3>
-  <p>Kengaytma sahifalardagi matnni o'zi o'qib yubormaydi: tarmoqqa faqat siz belgilab, "AR" tugmasini bosgan matn ketadi.</p>
-  <h3>Sizning huquqlaringiz</h3>
-  <p>Ma'lumotlar sotilmaydi va boshqalarga berilmaydi. Sozlamalar sahifasida barcha ma'lumotlaringizni yuklab olishingiz yoki akkauntni butunlay o'chirishingiz mumkin.</p>
-  <p class="muted">Aloqa: you@example.com</p>
-</div>
+<div class="page-head"><h1>Privacy Policy</h1></div>
 
-<div class="card">
-  <h3 style="margin-top:0">Summary (English)</h3>
-  <p class="muted">We store your email, a hashed password, and the words/sentences you explicitly save (with their explanation, surrounding sentence and page URL). Single words are looked up via dictionaryapi.dev through our server. Sentence explanations are sent directly from your browser to Google Gemini with your own API key; the key and that text never reach our server. The extension sends nothing until you select text and click its button. No ads, no analytics, no selling of data. You can export or delete all your data in Settings.</p>
-</div>
+<section class="panel">
+  <h2 class="panel-title">What we store</h2>
+  <ul>
+    <li><b>Account:</b> your name, email address and a hashed password (we never store the password itself). If you sign in with Google, we receive your name, email and Google account ID.</li>
+    <li><b>Items you save:</b> the selected text, its explanation, the surrounding paragraph, the page address and title, your tags, notes and highlights. Nothing is saved unless you press "Save" or "Highlight &amp; save".</li>
+    <li><b>Review progress:</b> when each item is due for review.</li>
+    <li><b>Cookies:</b> one session cookie to keep you signed in, and one cookie for your language. No advertising or tracking cookies.</li>
+  </ul>
+</section>
+
+<section class="panel">
+  <h2 class="panel-title">AI and third-party services</h2>
+  <ul>
+    <li><b>AI explanations</b> are requested directly from your browser to the AI provider you choose (for example Google Gemini, OpenAI or Anthropic) using <b>your own API key</b>. The key and the text sent for explanation never pass through our server. That provider's own terms apply.</li>
+    <li><b>Dictionary:</b> single English words may be looked up through our server via dictionaryapi.dev. Results are cached without any link to your account.</li>
+    <li><b>Google Sign-In</b> is used only to identify your account.</li>
+  </ul>
+</section>
+
+<section class="panel">
+  <h2 class="panel-title">The browser extension</h2>
+  <p>The extension does not read or send pages on its own. Text leaves your browser only when you select it and press the highliyt button.</p>
+</section>
+
+<section class="panel">
+  <h2 class="panel-title">Your rights</h2>
+  <p>We do not sell or share your data, and we show no ads. You can download all your data as a PDF or delete your account and everything in it at any time in Settings.</p>
+  <p class="muted">Contact: <a href="mailto:you@example.com">you@example.com</a></p>
+</section>
 {% endblock %}
