@@ -135,6 +135,6 @@ After deploying, update `SERVER` in `extension/config.js` and the server address
 - [ ] Email verification and password reset
 - [ ] PostgreSQL option for larger deployments
 
-## Built with
+## Built it
 
-Made in Tashkent 🇺🇿 for readers who want to *understand* the papers they read.
+Made it by TTPU (Turin Polytechnic University in Tashkent) student for readers who want to *understand* the papers they read.
