@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block toolbar %}{% endblock %}
+{% block content_class %}content-muted{% endblock %}
+{% block content %}
+<section class="panel panel-item" data-item-page>
+  <div class="item-top">
+    <a class="back" href="/notebooks/{{ item.notebook_id }}" data-view-only>{{ icon("chevron-left") }}<span>{{ item.notebook_name }}</span></a>
+    <button class="icon-btn" type="button" data-cancel data-edit-only hidden aria-label="{{ _('Cancel') }}">{{ icon("x") }}</button>
+    <h2 class="editing-label" data-edit-only hidden>{{ _("Editing") }}</h2>
+    <span class="spacer"></span>
+    <button class="btn btn-primary btn-sm" type="button" data-save data-edit-only hidden>{{ _("Save") }}</button>
+    <span class="row" data-view-only>
+      <button class="icon-btn" type="button" data-edit aria-label="{{ _('Edit') }}">{{ icon("pencil") }}</button>
+      <span class="dropdown">
+        <button class="icon-btn" type="button" data-menu="menu-item" aria-label="{{ _('More') }}">{{ icon("more") }}</button>
+        <div class="menu menu-right" id="menu-item" hidden>
+          <form method="post" action="/item/{{ item.id }}/delete">
+            <button class="danger">{{ icon("trash") }} {{ _("Move to Trash") }}</button>
+          </form>
+        </div>
+      </span>
+    </span>
+  </div>
+
+  <div class="item-title-row" data-view-only>
+    <h1 data-title>{{ item.title }}</h1>
+    <button type="button" class="star{% if item.starred %} is-on{% endif %}" data-star="{{ item.id }}"
+            aria-pressed="{{ 'true' if item.starred else 'false' }}" aria-label="{{ _('Star') }}">{{ icon("star") }}</button>
+  </div>
+  <div class="edit-fields" data-edit-only hidden>
+    <label class="label">{{ _("Title") }}
+      <input class="input title-input" maxlength="200" value="{{ item.title }}">
+    </label>
+    <label class="label">{{ _("Notebook") }}
+      <select class="select notebook-select">
+        {% for nb in nav_notebooks %}
+          <option value="{{ nb.id }}" {% if nb.id == item.notebook_id %}selected{% endif %}>{{ nb.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+
+  <div class="tags tags-edit" data-tags>
+    {% for t in item.tags %}<span class="tag">#{{ t }}</span>{% endfor %}
+  </div>
+
+  <h2 class="section-label">{{ _("Explanation") }}</h2>
+  {% if m.expansion %}<p class="expansion">{{ m.expansion }}</p>{% endif %}
+  {% set expl = m.explanation or ('' if m.senses else m.short) %}
+  <div class="explanation" data-explanation data-view-only>{{ expl }}</div>
+  <textarea class="explanation-input" data-edit-only hidden maxlength="20000">{{ expl }}</textarea>
+
+  {% if m.senses %}
+  <ol class="senses">
+    {% for s in m.senses %}<li>{% if s.part_of_speech %}<em>{{ s.part_of_speech }}</em> — {% endif %}{{ s.definition }}</li>{% endfor %}
+  </ol>
+  {% endif %}
+  {% if m.examples %}
+  <div class="sub-label">{{ _("Examples") }}</div>
+  <ul class="examples">{% for e in m.examples %}<li>{{ e }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if quote %}
+  <div class="sub-label">{{ _("In context") }}</div>
+  <blockquote class="context">{{ quote[0] }}{% if quote[1] %}<mark>{{ quote[1] }}</mark>{% endif %}{{ quote[2] }}</blockquote>
+  {% endif %}
+
+  {% if item.source_url and item.source_url.startswith(("http://", "https://")) %}
+  <div class="item-link">
+    {{ icon("link") }}
+    <a href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">{{ _("Link") }}</a>
+    <a class="domain" href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">{{ item.domain }}</a>
+  </div>
+  {% endif %}
+  <p class="item-meta">
+    {{ _("Saved {date}", date=item.created|date) }}
+    {% if item.due %} · {{ _("Next review {date}", date=item.due|date) }}{% endif %}
+  </p>
+
+  <hr class="rule">
+  <h2 class="section-label">{{ _("Own Notes") }}</h2>
+  <div class="notes" data-notes></div>
+</section>
+
+<script type="application/json" id="item-data">{{ {
+  "id": item.id, "tags": item.tags, "notes": item.notes,
+  "t": {
+    "addTag": _("Add tag"), "removeTag": _("Remove tag"), "tagPlaceholder": _("new-tag"),
+    "addNote": _("Add note"), "deleteNote": _("Delete note"), "confirmDeleteNote": _("Delete this note?"),
+    "notePlaceholder": _("Write a note…"), "emptyNote": _("Click to write…"), "error": _("Something went wrong")
+  }
+}|tojson }}</script>
+{% endblock %}

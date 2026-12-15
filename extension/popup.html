@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top"><span class="logo">highliyt.</span></header>
+
+  <section>
+    <div id="loggedOut" hidden>
+      <form id="loginForm">
+        <input id="email" type="email" autocomplete="username" required data-ph="email">
+        <input id="password" type="password" autocomplete="current-password" required data-ph="password">
+        <button type="submit" class="primary" data-t="signIn"></button>
+      </form>
+      <button id="google" type="button" class="ghost wide" data-t="signInGoogle"></button>
+      <p class="small"><span data-t="noAccount"></span> <a href="#" data-open="/register" data-t="createAccount"></a></p>
+    </div>
+    <div id="loggedIn" hidden>
+      <div class="who">
+        <span class="avatar" id="avatar"></span>
+        <div class="who-text"><b id="name"></b><div class="small" id="who"></div></div>
+      </div>
+      <div class="row">
+        <button type="button" class="primary" data-open="/" data-t="openSite"></button>
+        <button type="button" id="logout" class="ghost" data-t="logout"></button>
+      </div>
+    </div>
+    <p id="accountMsg" class="msg"></p>
+  </section>
+
+  <section>
+    <h2 data-t="aiTitle"></h2>
+    <label><span data-t="provider"></span><select id="provider"></select></label>
+    <label id="baseRow" hidden>
+      <span data-t="baseUrl"></span>
+      <input id="base" placeholder="http://localhost:11434/v1" autocomplete="off">
+      <small data-t="baseHint"></small>
+    </label>
+    <label><span data-t="apiKey"></span><input id="key" type="password" autocomplete="off"></label>
+    <div class="field">
+      <span data-t="model"></span>
+      <div class="row">
+        <input id="model" list="models" autocomplete="off">
+        <button type="button" id="loadModels" class="ghost narrow" data-t="loadModels"></button>
+      </div>
+      <datalist id="models"></datalist>
+    </div>
+    <div class="row">
+      <button type="button" id="saveAi" class="primary" data-t="save"></button>
+      <button type="button" id="testAi" class="ghost" data-t="test"></button>
+    </div>
+    <p class="small">
+      <a id="keyLink" target="_blank" rel="noopener" data-t="getKey"></a>
+      <a href="#" id="removeKey" class="danger" data-t="removeKey" hidden></a>
+    </p>
+    <p id="aiMsg" class="msg"></p>
+    <p class="small muted" data-t="keyPrivacy"></p>
+  </section>
+
+  <section>
+    <h2 data-t="languageTitle"></h2>
+    <label><span data-t="explainIn"></span>
+      <select id="explainLang"><option value="en">English</option><option value="uz">O‘zbekcha</option><option value="ru">Русский</option></select>
+    </label>
+    <label><span data-t="interface"></span>
+      <select id="uiLang"><option value="en">English</option><option value="uz">O‘zbekcha</option><option value="ru">Русский</option></select>
+    </label>
+  </section>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

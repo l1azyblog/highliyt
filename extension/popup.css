@@ -1,0 +1,30 @@
+* { box-sizing: border-box; }
+body { width: 320px; margin: 0; padding: 0 16px 14px; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #111114; background: #fff; }
+.top { padding: 14px 0 6px; }
+.logo { font-size: 20px; font-weight: 700; letter-spacing: -.03em; }
+section { padding: 12px 0; border-top: 1px solid #F0F0F2; }
+section:first-of-type { border-top: none; padding-top: 4px; }
+h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: #52525B; }
+form { display: flex; flex-direction: column; gap: 8px; }
+label, .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 12px; color: #71717A; }
+input, select { width: 100%; height: 36px; padding: 0 10px; border: 1px solid #E4E4E7; border-radius: 9px; background: #fff; color: #111114; font: inherit; font-size: 13px; outline: none; }
+input:focus, select:focus { border-color: #3B7BFF; box-shadow: 0 0 0 3px rgba(59, 123, 255, .15); }
+button { height: 36px; padding: 0 12px; border: 1px solid #3B7BFF; border-radius: 9px; background: #3B7BFF; color: #fff; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+button.ghost { background: #fff; color: #111114; border-color: #E4E4E7; }
+button.ghost:hover { border-color: #D4D4D8; }
+button:disabled { opacity: .6; cursor: default; }
+button.wide { width: 100%; margin-top: 8px; }
+.row { display: flex; gap: 8px; }
+.row > button:not(.narrow), .row > input { flex: 1; }
+.small { margin: 8px 0 0; font-size: 12px; color: #71717A; }
+.muted { color: #A1A1AA; }
+a { color: #2563EB; text-decoration: none; }
+a.danger { color: #DC2626; margin-left: 8px; }
+small { color: #A1A1AA; }
+.who { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.who-text { min-width: 0; }
+.who-text b, .who-text .small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
+.avatar { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 8px; background: #3B7BFF; color: #fff; font-weight: 600; }
+.msg { min-height: 1em; margin: 6px 0 0; font-size: 12px; }
+.msg.err { color: #DC2626; }
+.msg.ok { color: #15803D; }

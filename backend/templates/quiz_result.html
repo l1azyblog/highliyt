@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Test result") }}{% endblock %}
+{% block toolbar %}{% endblock %}
+{% block content %}
+<a class="back-link" href="/practice">{{ icon("chevron-left") }} {{ _("Tests") }}</a>
+
+<section class="panel quiz-q score">
+  <div class="score-num">{{ score }} / {{ total }}</div>
+  {% if score < total %}<p class="muted">{{ _("Items you missed will come back in flashcards in 10 minutes.") }}</p>{% endif %}
+  <div class="row" style="justify-content:center">
+    <a class="btn btn-primary btn-sm" href="/practice/quiz{% if notebook_id %}?notebook={{ notebook_id }}{% endif %}">{{ _("New Test") }}</a>
+    <a class="btn btn-outline btn-sm" href="/practice/cards{% if notebook_id %}?notebook={{ notebook_id }}{% endif %}">{{ _("Flashcards") }}</a>
+  </div>
+</section>
+
+{% for r in results %}
+<section class="panel quiz-q">
+  <div class="quiz-meta">{{ loop.index }}. {{ _(r.prompt) }}</div>
+  <p class="quiz-body">{{ r.body }}</p>
+  {% if r.correct %}
+    <p class="ans-ok">✓ {{ r.answer_label }}</p>
+  {% else %}
+    <p class="ans-bad">✗ {{ _("Your answer: {a}", a=r.chosen_label) }}</p>
+    <p class="ans-ok">✓ {{ _("Correct answer: {a}", a=r.answer_label) }}</p>
+  {% endif %}
+  <a class="muted" href="/item/{{ r.item_id }}">{{ _("Details") }} →</a>
+</section>
+{% endfor %}
+{% endblock %}

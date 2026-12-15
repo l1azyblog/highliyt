@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Test") }}{% endblock %}
+{% block toolbar %}{% endblock %}
+{% block content %}
+<a class="back-link" href="/practice">{{ icon("chevron-left") }} {{ _("Tests") }}</a>
+<div class="page-head"><h1>{{ _("Test") }}{% if notebook %}: {{ notebook.name }}{% endif %}</h1></div>
+
+{% if not questions %}
+  <div class="empty">{{ _("Not enough items for a test yet: you need at least 2 different items of the same type.") }}</div>
+{% else %}
+  <form method="post" action="/practice/quiz">
+    <input type="hidden" name="quiz_id" value="{{ quiz_id }}">
+    {% for q in questions %}
+    <section class="panel quiz-q">
+      <div class="quiz-meta">{{ _("{i} of {n}", i=loop.index, n=questions|length) }}</div>
+      <p class="quiz-prompt">{{ _(q.prompt) }}</p>
+      <p class="quiz-body">{{ q.body }}</p>
+      {% for o in q.options %}
+        <label class="opt">
+          <input type="radio" name="q{{ q.n }}" value="{{ o.pos }}" required>
+          <span>{{ o.label }}</span>
+        </label>
+      {% endfor %}
+    </section>
+    {% endfor %}
+    <div class="quiz-submit"><button class="btn btn-primary">{{ _("Check answers") }}</button></div>
+  </form>
+{% endif %}
+{% endblock %}

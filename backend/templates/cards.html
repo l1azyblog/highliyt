@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Flashcards") }}{% endblock %}
+{% block toolbar %}{% endblock %}
+{% block content %}
+<a class="back-link" href="/practice">{{ icon("chevron-left") }} {{ _("Tests") }}</a>
+<div class="page-head">
+  <h1>{{ _("Flashcards") }}{% if notebook %}: {{ notebook.name }}{% endif %}</h1>
+  <span class="spacer"></span>
+  <span class="muted">{{ _("{n} left", n=left) }}</span>
+</div>
+
+{% if card %}
+  {% set m = card.meaning|meaning %}
+  {% set kind_label = {"term": "Term", "formula": "Formula", "passage": "Passage"}[card.kind] %}
+  <section class="panel flash">
+    <span class="chip">{{ _(kind_label) }}</span>
+    <p class="flash-front {{ 'long' if card.kind == 'passage' }}">{{ card.text }}</p>
+    {% if card.kind != "passage" and card.context %}<p class="muted">{{ card.context }}</p>{% endif %}
+
+    <details>
+      <summary class="btn btn-outline btn-sm">{{ _("Show answer") }}</summary>
+      <div class="flash-answer">
+        {% if m.expansion %}<p class="expansion">{{ m.expansion }}</p>{% endif %}
+        {% if m.explanation %}<div class="explanation">{{ m.explanation }}</div>{% endif %}
+        {% if m.senses %}
+          <ol class="senses">{% for s in m.senses %}<li>{% if s.part_of_speech %}<em>{{ s.part_of_speech }}</em> — {% endif %}{{ s.definition }}</li>{% endfor %}</ol>
+        {% endif %}
+        {% if m.examples %}<p class="muted">{{ m.examples[0] }}</p>{% endif %}
+
+        <form method="post" action="/practice/cards/{{ card.id }}" class="grades">
+          <input type="hidden" name="notebook" value="{{ notebook.id if notebook else '' }}">
+          {% for key, text, q in grades %}
+            {% set w = previews[key] %}
+            <button class="grade g-{{ key }}" name="grade" value="{{ key }}">
+              {{ _(text) }}<small>{{ _("{n} " ~ w.unit, n=w.n) }}</small>
+            </button>
+          {% endfor %}
+        </form>
+      </div>
+    </details>
+  </section>
+{% else %}
+  <section class="panel flash">
+    <h2>🎉 {{ _("All caught up!") }}</h2>
+    {% if next_wait %}
+      <p class="muted">{{ _("Next card in {wait}", wait=_("{n} " ~ next_wait.unit, n=next_wait.n)) }}</p>
+    {% endif %}
+    <a class="btn btn-primary btn-sm" href="/practice/quiz{% if notebook %}?notebook={{ notebook.id }}{% endif %}">{{ _("Take a test") }}</a>
+  </section>
+{% endif %}
+{% endblock %}

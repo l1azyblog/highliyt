@@ -1,0 +1,36 @@
+{% macro card(it, trash=False) -%}
+<article class="item-card">
+  <div class="item-card-head">
+    {{ icon({"formula": "sigma", "passage": "text-quote"}.get(it.kind, "file-text")) }}
+    <a class="chip" href="/notebooks/{{ it.notebook_id }}">{{ it.notebook_name }}</a>
+    {% if not trash %}
+    <button type="button" class="star{% if it.starred %} is-on{% endif %}" data-star="{{ it.id }}"
+            aria-pressed="{{ 'true' if it.starred else 'false' }}" aria-label="{{ _('Star') }}">{{ icon("star") }}</button>
+    {% endif %}
+  </div>
+  <h3 class="item-card-title">
+    {% if trash %}{{ it.title }}{% else %}<a href="/item/{{ it.id }}">{{ it.title }}</a>{% endif %}
+  </h3>
+  {% if it.preview %}<p class="item-card-text">{{ it.preview }}</p>{% endif %}
+  {% if it.tags %}
+  <div class="tags">
+    {% for t in it.tags %}<a class="tag" href="/search?q={{ ('#' ~ t)|urlencode }}">#{{ t }}</a>{% endfor %}
+  </div>
+  {% endif %}
+  <div class="item-card-foot">
+    <span class="muted">{{ it.domain }}</span>
+    {% if trash %}
+      <span class="row">
+        <form method="post" action="/trash/{{ it.id }}/restore">
+          <button class="btn btn-outline btn-sm">{{ _("Restore") }}</button>
+        </form>
+        <form method="post" action="/trash/{{ it.id }}/delete" data-confirm="{{ _('Delete forever? This cannot be undone.') }}">
+          <button class="btn btn-danger-outline btn-sm">{{ _("Delete") }}</button>
+        </form>
+      </span>
+    {% else %}
+      <a href="/item/{{ it.id }}">{{ _("View") }}</a>
+    {% endif %}
+  </div>
+</article>
+{%- endmacro %}
