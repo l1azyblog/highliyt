@@ -7,6 +7,7 @@ import quiz as quizlib
 import srs
 from db import get_db
 from pages import page_user, redirect, templates
+from quiz_forms import parse_answers
 
 router = APIRouter(include_in_schema=False)
 
@@ -103,14 +104,7 @@ async def quiz_submit(request: Request, token: str | None = Cookie(None)):
     if not user_id:
         return redirect("/login")
     form = await request.form()
-    answers = {
-        int(k[1:]): int(v)
-        for k, v in form.items()
-        if (
-            isinstance(k, str) and k.startswith("q") and k[1:].isdigit()
-            and isinstance(v, str) and v.isdigit()
-        )
-    }
+    answers = parse_answers(form)
     result = quizlib.grade_quiz(user_id, str(form.get("quiz_id", "")), answers)
     if result is None:  # muddati o'tgan yoki allaqachon baholangan test
         return redirect("/practice")

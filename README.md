@@ -27,7 +27,7 @@ Readers rarely get stuck on a whole article — they get stuck on one fragment: 
 ### Web app
 - **Notebooks, tags, stars and search** (full-text search across titles, explanations, tags and notes; `#tag` filters).
 - **Own Notes** — colourful sticky notes on every item, with simple formatting (bold, lists).
-- **Flashcards** with spaced repetition (SM-2 based; *Again / Hard / Good / Easy* give different intervals from the first review).
+- **Flashcards** with spaced repetition (SM-2 based; *Again* schedules a 10-minute retry; the first successful review is due in 1 day, with later intervals adapting to review history and grade).
 - **Tests** — multiple-choice questions built from your own items (meaning → term, fill the blank, explanation → passage).
 - **PDF export** of all notebooks or a single notebook.
 - **Trash** with 30-day retention, **grid / list views**, **email + password** and **Sign in with Google**.
@@ -85,7 +85,7 @@ uv run uvicorn main:app --reload
 
 Open **http://localhost:8000** (use `localhost`, not `127.0.0.1`). The database is created and migrated automatically on first start.
 
-For PDF export with non-Latin characters, put `NotoSans-Regular.ttf` and `NotoSans-Bold.ttf` into `backend/static/fonts/`.
+Noto Sans fonts are included for PDF export with non-Latin characters.
 
 ### 2. Extension
 
@@ -105,6 +105,11 @@ For PDF export with non-Latin characters, put `NotoSans-Regular.ttf` and `NotoSa
 | `COOKIE_SECURE` | Set to `0` only for local HTTP | `0` |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID (optional) | `…apps.googleusercontent.com` |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret (optional) | `GOCSPX-…` |
+| `SMTP_HOST` | SMTP server for password reset emails (optional) | `smtp.example.com` |
+| `SMTP_PORT` | SMTP port | `587` |
+| `SMTP_USER` | SMTP login user (optional) | `reset@example.com` |
+| `SMTP_PASSWORD` | SMTP login password (optional) | `…` |
+| `SMTP_FROM` | Sender address for reset emails | `reset@example.com` |
 
 Without Google credentials, the "Sign in with Google" button is simply hidden. To enable it, create an OAuth client (Web application) in Google Cloud Console and add `{PUBLIC_URL}/auth/google/callback` as an authorised redirect URI.
 
@@ -117,14 +122,21 @@ The app is a single process with a SQLite file, so any host with a **persistent 
 - Volume mounted at `/data`, and `DB_PATH=/data/reader.db`
 - Run **one** worker (SQLite and the in-memory rate limiter assume a single process)
 
-After deploying, update `SERVER` in `extension/config.js` and the server address in `extension/manifest.json` (`host_permissions`, `exclude_matches`).
+After setting `PUBLIC_URL` in `backend/.env`, configure the extension automatically:
+
+```bash
+python3 scripts/configure_extension.py
+```
+
+This updates `SERVER` in `extension/config.js` and the deployed app origin in `extension/manifest.json` (`host_permissions`, `exclude_matches`). The script reads `PUBLIC_URL` from `backend/.env`.
 
 > Serverless platforms with a read-only filesystem (e.g. Vercel) are not supported with SQLite.
 
 ## Privacy
 
 - AI keys are stored **only in the browser** and are sent **only to the provider you choose** — never to the highliyt server.
-- The extension sends nothing until you select text and press its button.
+- When signed in, the extension sends the current page's origin and path (without query parameters or fragments) to the server to restore saved highlights. It does not send page contents automatically.
+- When you request an explanation, the selected text and context go directly from your browser to your chosen AI provider. When you save an item, its selected text, context, title and page address are sent to the highliyt server.
 - The server stores your account, the items you explicitly save, your notes and review progress. No ads, no tracking, no selling of data. You can export or delete everything from Settings.
 
 ## Roadmap
@@ -132,7 +144,7 @@ After deploying, update `SERVER` in `extension/config.js` and the server address
 - [ ] Built-in PDF viewer (PDF.js) so research papers in PDF can be explained and highlighted
 - [ ] AI-generated tests with plausible, context-aware distractors
 - [ ] Markdown / Obsidian and Notion export
-- [ ] Email verification and password reset
+- [ ] Email verification
 - [ ] PostgreSQL option for larger deployments
 
 ## Built it

@@ -1,10 +1,12 @@
 {% set is_login = mode == "login" %}
+{% set is_forgot = mode == "forgot-password" %}
+{% set is_reset = mode == "reset-password" %}
 <!doctype html>
 <html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ _("Log in") if is_login else _("Sign up") }} · highliyt.</title>
+  <title>{{ _("Log in") if is_login else (_("Reset password") if is_reset or is_forgot else _("Sign up")) }} · highliyt.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -16,29 +18,34 @@
     <a class="logo" href="/">highliyt.</a>
 
     <div class="auth-box">
-      <h1>{{ _("Log in") if is_login else _("Sign up") }}</h1>
+      <h1>{{ _("Log in") if is_login else (_("Reset password") if is_reset or is_forgot else _("Sign up")) }}</h1>
       <p class="auth-sub">
         {{ _("Please log in to continue to your account.") if is_login
-           else _("Create an account to save and review what you read.") }}
+           else (_("Enter your email to receive a password reset link.") if is_forgot
+           else (_("Choose a new password.") if is_reset
+           else _("Create an account to save and review what you read."))) }}
       </p>
 
       {% if error %}<div class="alert" role="alert">{{ _(error) }}</div>{% endif %}
 
       <form class="auth-form" method="post" action="/{{ mode }}">
-        {% if not is_login %}
-        <div class="field">
-          <input id="name" name="name" type="text" value="{{ form.name or '' }}" placeholder=" "
-                 autocomplete="name" maxlength="80" required>
-          <label for="name">{{ _("Your name") }}</label>
-        </div>
+        {% if is_reset %}<input type="hidden" name="token" value="{{ form.token or '' }}">{% endif %}
+        {% if not is_reset %}
+          {% if mode == "register" %}
+          <div class="field">
+            <input id="name" name="name" type="text" value="{{ form.name or '' }}" placeholder=" "
+                   autocomplete="name" maxlength="80" required>
+            <label for="name">{{ _("Your name") }}</label>
+          </div>
+          {% endif %}
+
+          <div class="field">
+            <input id="email" name="email" type="email" value="{{ form.email or '' }}" placeholder=" "
+                   autocomplete="{{ 'username' if is_login else 'email' }}" maxlength="254" required>
+            <label for="email">{{ _("Email") }}</label>
+          </div>
         {% endif %}
-
-        <div class="field">
-          <input id="email" name="email" type="email" value="{{ form.email or '' }}" placeholder=" "
-                 autocomplete="{{ 'username' if is_login else 'email' }}" maxlength="254" required>
-          <label for="email">{{ _("Email") }}</label>
-        </div>
-
+        {% if not is_forgot %}
         <div class="field field-password">
           <input id="password" name="password" type="password" placeholder=" "
                  autocomplete="{{ 'current-password' if is_login else 'new-password' }}"
@@ -50,20 +57,22 @@
             <svg class="i-on" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
         </div>
+        {% endif %}
 
         {% if is_login %}
         <label class="check">
           <input id="remember" type="checkbox" name="remember" value="1" {% if form.remember %}checked{% endif %}>
           <span>{{ _("Keep me logged in") }}</span>
         </label>
+        <p><a href="/forgot-password">{{ _("Forgot password?") }}</a></p>
         {% endif %}
 
         <button class="btn btn-primary btn-block" type="submit">
-          {{ _("Sign in") if is_login else _("Sign up") }}
+          {{ _("Sign in") if is_login else (_("Send reset link") if is_forgot else (_("Update password") if is_reset else _("Sign up"))) }}
         </button>
       </form>
 
-      {% if google %}
+      {% if google and (is_login or mode == "register") %}
       <div class="divider">{{ _("or") }}</div>
       <a class="btn btn-outline btn-block" id="google" href="/auth/google?remember=1">
         {{ _("Sign in with Google") if is_login else _("Continue with Google") }}
@@ -74,8 +83,10 @@
       <p class="auth-switch">
         {% if is_login %}
           {{ _("Need an account?") }} <a href="/register">{{ _("Create one") }}</a>
-        {% else %}
+        {% elif mode == "register" %}
           {{ _("Already have an account?") }} <a href="/login">{{ _("Sign in") }}</a>
+        {% else %}
+          <a href="/login">{{ _("Back to sign in") }}</a>
         {% endif %}
       </p>
     </div>

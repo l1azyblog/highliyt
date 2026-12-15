@@ -47,6 +47,12 @@
 
 {% if items %}
   <div class="cards">{% for it in items %}{{ card(it, trash=trash) }}{% endfor %}</div>
+  {% if offset or has_more %}
+  <div class="page-nav">
+    {% if offset > 0 %}<a class="btn btn-outline btn-sm" href="?offset={{ 0 if offset-limit < 0 else offset-limit }}">{{ _("Previous") }}</a>{% endif %}
+    {% if has_more %}<a class="btn btn-outline btn-sm" href="?offset={{ offset + limit }}">{{ _("Next") }}</a>{% endif %}
+  </div>
+  {% endif %}
 {% elif not found_notebooks %}
   <div class="empty">{{ _(empty) }}</div>
 {% endif %}

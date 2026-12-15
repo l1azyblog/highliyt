@@ -5,7 +5,7 @@ import secrets
 import time
 
 import srs
-from cache import cache_get, cache_set
+from cache import quiz_consume, quiz_set
 from db import get_db
 from library import meaning_of
 
@@ -100,7 +100,7 @@ def build_quiz(user_id: int, notebook_id: int | None = None, size: int = QUIZ_SI
         return None
     random.shuffle(questions)
     quiz_id = secrets.token_urlsafe(16)
-    cache_set(f"quiz:{quiz_id}", {"user_id": user_id, "notebook_id": notebook_id, "questions": questions})
+    quiz_set(f"quiz:{quiz_id}", {"user_id": user_id, "notebook_id": notebook_id, "questions": questions})
     return quiz_id, questions
 
 
@@ -141,14 +141,13 @@ def question_views(user_id: int, questions: list) -> list:
 def grade_quiz(user_id: int, quiz_id: str, answers: dict[int, int]):
     """answers: {savol raqami: variant o'rni}"""
     key = f"quiz:{quiz_id}"
-    quiz = cache_get(key)
-    if not quiz or quiz.get("user_id") != user_id:
+    quiz = quiz_consume(key, user_id)
+    if not quiz:
         return None
 
     qs = quiz["questions"]
     ids = [q["item_id"] for q in qs]
     with get_db() as db:
-        db.execute("DELETE FROM cache WHERE key = ?", (key,))  # bitta test bir marta baholanadi
         due = {r["item_id"]: r["due"] for r in db.execute(
             f"SELECT item_id, due FROM reviews WHERE item_id IN ({','.join('?' * len(ids))})", ids)}
 

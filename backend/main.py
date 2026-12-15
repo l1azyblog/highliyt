@@ -160,7 +160,9 @@ def me(user_id: int = Depends(current_user)):
 
 # ---------- So'z ma'nosi ----------
 @app.post("/api/lookup")
-async def lookup(data: LookupIn):
+async def lookup(data: LookupIn, request: Request):
+    if not allow(f"lookup:{client_ip(request)}", 30, 60):
+        raise HTTPException(429, TOO_MANY)
     text = data.text.strip()
     if " " in text:
         raise HTTPException(400, "Passages are explained by AI in the extension")

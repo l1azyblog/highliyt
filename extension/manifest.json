@@ -3,7 +3,10 @@
   "name": "highliyt.",
   "version": "0.2.0",
   "description": "Understand unfamiliar terms, formulas and passages in context, highlight them and keep them in your notebooks.",
-  "permissions": ["storage", "cookies"],
+  "permissions": [
+    "storage",
+    "cookies"
+  ],
   "host_permissions": [
     "http://localhost:8000/*",
     "https://generativelanguage.googleapis.com/*",
@@ -13,16 +16,33 @@
     "https://api.deepseek.com/*",
     "https://api.groq.com/*"
   ],
-  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
-  "background": { "service_worker": "background.js", "type": "module" },
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
   "content_scripts": [
     {
-      "matches": ["http://*/*", "https://*/*"],
-      "exclude_matches": ["http://localhost:8000/*"],
-      "js": ["content.js"],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "exclude_matches": [
+        "http://localhost:8000/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle",
       "all_frames": true
     }
   ],
-  "action": { "default_title": "highliyt.", "default_popup": "popup.html" }
+  "action": {
+    "default_title": "highliyt.",
+    "default_popup": "popup.html"
+  }
 }

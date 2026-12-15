@@ -1,3 +1,4 @@
+import json
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -174,14 +175,58 @@ def _m3_url_index(conn):
     """Sahifadagi highlight'larni URL bo'yicha tez topish uchun."""
     _run(conn, "CREATE INDEX IF NOT EXISTS idx_items_url ON items(user_id, source_url)")
 
-
-
     from library import reindex  # aylanma importdan qochish uchun shu yerda
     for row in conn.execute("SELECT id FROM items").fetchall():
         reindex(conn, row["id"])
 
 
-MIGRATIONS = [_m1_accounts, _m2_items, _m3_url_index]
+def _m4_quiz_sessions(conn):
+    """Dictionary cache churn must not evict active quiz sessions."""
+    _run(conn, """
+        CREATE TABLE quiz_sessions (
+            key       TEXT PRIMARY KEY,
+            user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            value     TEXT NOT NULL,
+            created   REAL NOT NULL,
+            expires   REAL NOT NULL
+        );
+        CREATE INDEX idx_quiz_sessions_expires ON quiz_sessions(expires)
+    """)
+    rows = conn.execute(
+        "SELECT key, value, last_used, expires FROM cache WHERE key LIKE 'quiz:%'"
+    ).fetchall()
+    for row in rows:
+        try:
+            quiz = json.loads(row["value"])
+            user_id = quiz["user_id"]
+            if not isinstance(user_id, int):
+                continue
+        except (ValueError, KeyError, TypeError):
+            continue
+        if not conn.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone():
+            continue
+        conn.execute(
+            """INSERT OR IGNORE INTO quiz_sessions (key, user_id, value, created, expires)
+               VALUES (?, ?, ?, ?, ?)""",
+            (row["key"], user_id, row["value"], row["last_used"], row["expires"]),
+        )
+    conn.execute("DELETE FROM cache WHERE key LIKE 'quiz:%'")
+
+
+def _m5_password_resets(conn):
+    _run(conn, """
+        CREATE TABLE IF NOT EXISTS password_resets (
+            token_hash TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            expires REAL NOT NULL,
+            used INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_password_resets_user ON password_resets(user_id);
+        CREATE INDEX IF NOT EXISTS idx_password_resets_expires ON password_resets(expires)
+    """)
+
+
+MIGRATIONS = [_m1_accounts, _m2_items, _m3_url_index, _m4_quiz_sessions, _m5_password_resets]
 
 
 def init_db():

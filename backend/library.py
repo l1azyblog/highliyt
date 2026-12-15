@@ -2,7 +2,7 @@
 import json
 import re
 import time
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit, urlunsplit
 
 from fastapi import HTTPException
 
@@ -59,6 +59,23 @@ def domain(url: str | None) -> str:
     except ValueError:
         return ""
     return host.removeprefix("www.")
+
+
+def page_url(url: str) -> str:
+    """Canonical page key without query parameters or fragments."""
+    try:
+        parts = urlsplit(url)
+        scheme = parts.scheme.lower()
+        host = parts.hostname
+        port = parts.port
+    except ValueError:
+        return ""
+    if scheme not in ("http", "https") or not host:
+        return ""
+    authority = f"[{host}]" if ":" in host else host
+    if port and not (scheme == "http" and port == 80) and not (scheme == "https" and port == 443):
+        authority += f":{port}"
+    return urlunsplit((scheme, authority, parts.path or "/", "", ""))
 
 
 def clean_tag(name: str) -> str:
@@ -190,7 +207,7 @@ def _card(row) -> dict:
 
 def list_items(user_id: int, *, notebook_id: int | None = None, starred: bool = False,
                trashed: bool = False, tags: list[str] | None = None, ids: list[int] | None = None,
-               limit: int = 200) -> list[dict]:
+               limit: int = 200, offset: int = 0) -> list[dict]:
     where: list[str] = ["i.user_id = ?"]
     args: list[object] = [user_id]
     where.append("i.deleted_at IS NOT NULL" if trashed else "i.deleted_at IS NULL")
@@ -215,7 +232,8 @@ def list_items(user_id: int, *, notebook_id: int | None = None, starred: bool = 
                        (SELECT group_concat(t.name, ' ') FROM item_tags it JOIN tags t ON t.id = it.tag_id
                          WHERE it.item_id = i.id) AS tag_str
                 FROM items i JOIN notebooks n ON n.id = i.notebook_id
-                WHERE {' AND '.join(where)} ORDER BY {order} LIMIT ?""", (*args, limit)).fetchall()
+                WHERE {' AND '.join(where)} ORDER BY {order} LIMIT ? OFFSET ?""",
+            (*args, limit, max(0, offset))).fetchall()
     return [_card(r) for r in rows]
 
 
@@ -467,13 +485,21 @@ def export_tree(user_id: int, notebook_id: int | None = None) -> list[dict]:
 
 def highlights_for_url(user_id: int, url: str) -> list[dict]:
     """Kengaytma sahifani ochganda belgilarni tiklashi uchun."""
+    url = page_url(url)
+    if not url or len(url) > 2000:
+        return []
     with get_db() as db:
         rows = db.execute(
             """SELECT id, kind, title, meaning, highlight FROM items
-               WHERE user_id = ? AND source_url = ? AND deleted_at IS NULL AND highlight IS NOT NULL
-               ORDER BY created""", (user_id, url[:2000])).fetchall()
+               WHERE user_id = ? AND deleted_at IS NULL AND highlight IS NOT NULL
+                 AND (source_url = ? OR
+                      (substr(source_url, 1, ?) = ? AND substr(source_url, ?, 1) IN ('?', '#')))
+               ORDER BY created""",
+            (user_id, url, len(url), url, len(url) + 1)).fetchall()
     out = []
     for r in rows:
+        if page_url(r["source_url"] or "") != url:
+            continue
         try:
             anchor = json.loads(r["highlight"])
         except ValueError:

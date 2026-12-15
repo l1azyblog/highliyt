@@ -88,7 +88,7 @@ def authenticate(email: str, password: str) -> int:
     email = _clean_email(email)
     with get_db() as db:
         user = db.execute("SELECT id, password_hash FROM users WHERE email = ?", (email,)).fetchone()
-        stored = user["password_hash"] if user else _DUMMY_HASH
+        stored = user["password_hash"] if user and user["password_hash"] else _DUMMY_HASH
         if not verify_password(password, stored) or not user:
             raise HTTPException(401, "Invalid email or password")
         if _needs_rehash(stored):
@@ -150,6 +150,42 @@ def create_session(user_id: int, remember: bool = True) -> str:
 def logout_user(token: str):
     with get_db() as db:
         db.execute("DELETE FROM sessions WHERE token_hash = ?", (_token_hash(token),))
+
+
+RESET_TTL = 60 * 60
+
+
+def create_password_reset(email: str) -> str | None:
+    email = _clean_email(email)
+    with get_db() as db:
+        user = db.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+        if not user:
+            return None
+        db.execute("DELETE FROM password_resets WHERE user_id = ? OR expires < ?", (user["id"], time.time()))
+        token = secrets.token_urlsafe(32)
+        db.execute(
+            "INSERT INTO password_resets (token_hash, user_id, expires) VALUES (?, ?, ?)",
+            (_token_hash(token), user["id"], time.time() + RESET_TTL),
+        )
+    return token
+
+
+def reset_password(token: str, new_password: str) -> bool:
+    if not 8 <= len(new_password) <= 128:
+        raise HTTPException(400, "Password must be 8–128 characters")
+    now = time.time()
+    with get_db() as db:
+        row = db.execute(
+            "SELECT user_id FROM password_resets WHERE token_hash = ? AND used = 0 AND expires >= ?",
+            (_token_hash(token), now),
+        ).fetchone()
+        if not row:
+            return False
+        db.execute("UPDATE users SET password_hash = ? WHERE id = ?",
+                   (hash_password(new_password), row["user_id"]))
+        db.execute("UPDATE password_resets SET used = 1 WHERE token_hash = ?", (_token_hash(token),))
+        db.execute("DELETE FROM sessions WHERE user_id = ?", (row["user_id"],))
+    return True
 
 
 def get_token(

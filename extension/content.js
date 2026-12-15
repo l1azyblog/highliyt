@@ -49,7 +49,7 @@
 
   const collapse = (s) => s.replace(/\s+/g, " ");
   const inside = (e) => host && e.composedPath().includes(host);
-  const pageUrl = () => location.href.split("#")[0];
+  const pageUrl = () => location.origin + location.pathname;
   const docRect = (r) => ({ top: r.top + scrollY, bottom: r.bottom + scrollY, left: r.left + scrollX, right: r.right + scrollX });
 
   function ensureHost() {

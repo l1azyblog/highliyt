@@ -1,5 +1,6 @@
 """Kirish, ro'yxatdan o'tish, Google OAuth va til tanlash."""
 import hmac
+import logging
 import secrets
 
 from fastapi import APIRouter, Cookie, Form, HTTPException, Request
@@ -16,15 +17,19 @@ from auth import (
     google_user,
     logout_user,
     register_user,
+    create_password_reset,
+    reset_password,
     set_login_cookie,
     set_user_lang,
     user_lang,
 )
 from i18n import SUPPORTED
+from password_reset import send_reset_email, smtp_enabled
 from rate_limit import allow, client_ip
 from templating import templates
 
 router = APIRouter(include_in_schema=False)
+logger = logging.getLogger(__name__)
 YEAR = 365 * 86400
 TOO_MANY = "Too many attempts. Please try again in a few minutes."
 GOOGLE_FAILED = "Google sign-in failed. Please try again."
@@ -81,6 +86,45 @@ def login_submit(request: Request, email: str = Form(""), password: str = Form("
     except HTTPException as e:
         return _page(request, "login", e.detail, form, e.status_code)
     return _enter(request, user_id, bool(remember))
+
+
+# ---------- Parolni tiklash ----------
+@router.get("/forgot-password")
+def forgot_password_page(request: Request):
+    error = None if smtp_enabled() else "Password reset email is not configured."
+    return _page(request, "forgot-password", error)
+
+
+@router.post("/forgot-password")
+def forgot_password_submit(request: Request, email: str = Form("")):
+    if not allow(f"forgot:{client_ip(request)}", 3, 3600):
+        return _page(request, "forgot-password", TOO_MANY, {"email": email}, 429)
+    if not smtp_enabled():
+        return _page(request, "forgot-password", "Password reset email is not configured.",
+                     {"email": email}, 503)
+    token = create_password_reset(email)
+    if token:
+        try:
+            send_reset_email(email, f"{google.PUBLIC_URL}/reset-password?token={token}")
+        except Exception:
+            logger.exception("Could not send password reset email")
+    return _page(request, "forgot-password", "If that account exists, a reset email will be sent.")
+
+
+@router.get("/reset-password")
+def reset_password_page(request: Request, token: str = ""):
+    return _page(request, "reset-password", form={"token": token})
+
+
+@router.post("/reset-password")
+def reset_password_submit(request: Request, token: str = Form(""), password: str = Form("")):
+    try:
+        changed = reset_password(token, password)
+    except HTTPException as e:
+        return _page(request, "reset-password", e.detail, {"token": token}, e.status_code)
+    if not changed:
+        return _page(request, "reset-password", "This reset link is invalid or expired.", {"token": token}, 400)
+    return _redirect("/login")
 
 
 # ---------- Ro'yxatdan o'tish ----------

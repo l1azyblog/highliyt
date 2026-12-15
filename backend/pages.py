@@ -77,9 +77,12 @@ def home(request: Request, user_id: int = Depends(page_auth)):
 
 
 @router.get("/saved")
-def saved(request: Request, user_id: int = Depends(page_auth)):
-    return _list(request, lib.list_items(user_id, starred=True), heading="Saved",
-                 empty="Star an item to find it here quickly.")
+def saved(request: Request, offset: int = 0, user_id: int = Depends(page_auth)):
+    offset = max(0, offset)
+    rows = lib.list_items(user_id, starred=True, limit=61, offset=offset)
+    items, has_more = rows[:60], len(rows) > 60
+    return _list(request, items, heading="Saved", empty="Star an item to find it here quickly.",
+                 offset=offset, limit=60, has_more=has_more)
 
 
 @router.get("/search")
@@ -105,13 +108,16 @@ def notebook_create(name: str = Form(""), user_id: int = Depends(page_auth)):
 
 
 @router.get("/notebooks/{notebook_id}")
-def notebook_page(request: Request, notebook_id: int, user_id: int = Depends(page_auth)):
+def notebook_page(request: Request, notebook_id: int, offset: int = 0, user_id: int = Depends(page_auth)):
     try:
         nb = lib.get_notebook(user_id, notebook_id)
     except HTTPException:
         return redirect("/")
-    return _list(request, lib.list_items(user_id, notebook_id=notebook_id), heading_raw=nb["name"],
-                 notebook=nb, empty="This notebook is empty.")
+    offset = max(0, offset)
+    rows = lib.list_items(user_id, notebook_id=notebook_id, limit=61, offset=offset)
+    items, has_more = rows[:60], len(rows) > 60
+    return _list(request, items, heading_raw=nb["name"], notebook=nb,
+                 empty="This notebook is empty.", offset=offset, limit=60, has_more=has_more)
 
 
 @router.post("/notebooks/{notebook_id}/rename")
@@ -197,10 +203,13 @@ def new_submit(request: Request, notebook_id: int = Form(0), kind: str = Form("t
 
 # ---------- Savat ----------
 @router.get("/trash")
-def trash_page(request: Request, user_id: int = Depends(page_auth)):
+def trash_page(request: Request, offset: int = 0, user_id: int = Depends(page_auth)):
     lib.purge_expired()
-    return _list(request, lib.list_items(user_id, trashed=True), heading="Trash", trash=True,
-                 empty="Trash is empty.")
+    offset = max(0, offset)
+    rows = lib.list_items(user_id, trashed=True, limit=61, offset=offset)
+    items, has_more = rows[:60], len(rows) > 60
+    return _list(request, items, heading="Trash", trash=True, empty="Trash is empty.",
+                 offset=offset, limit=60, has_more=has_more)
 
 
 @router.post("/trash/{item_id}/restore")
