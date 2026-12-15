@@ -28,7 +28,7 @@ Readers rarely get stuck on a whole article — they get stuck on one fragment: 
 - **Notebooks, tags, stars and search** (full-text search across titles, explanations, tags and notes; `#tag` filters).
 - **Own Notes** — colourful sticky notes on every item, with simple formatting (bold, lists).
 - **Flashcards** with spaced repetition (SM-2 based; *Again* schedules a 10-minute retry; the first successful review is due in 1 day, with later intervals adapting to review history and grade).
-- **Tests** — multiple-choice questions built from your own items (meaning → term, fill the blank, explanation → passage).
+- **Tests** — contextual cloze, meaning-in-context, meaning → term and explanation → passage questions, with distractors chosen from related saved meanings.
 - **PDF export** of all notebooks or a single notebook.
 - **Trash** with 30-day retention, **grid / list views**, **email + password** and **Sign in with Google**.
 - **Interface in English, Uzbek and Russian.**

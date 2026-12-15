@@ -173,7 +173,8 @@ TRANSLATIONS["uz"].update({
     "Not enough items for a test yet: you need at least 2 different items of the same type.":
         "Test uchun yozuvlar yetarli emas: bir xil turdagi kamida 2 ta har xil yozuv kerak.",
     "Which term matches this meaning?": "Bu qaysi atamaning ma'nosi?",
-    "Which term fits the blank?": "Bo'sh joyga qaysi atama mos keladi?",
+    "Which term best completes this passage?": "Parchani qaysi atama mazmunan to'g'ri to'ldiradi?",
+    "What does this idea mean in this context?": "Bu fikr ushbu kontekstda nimani anglatadi?",
     "Which passage does this explanation belong to?": "Bu izoh qaysi parchaga tegishli?",
     "Items you missed will come back in flashcards in 10 minutes.":
         "Xato javob berilgan yozuvlar 10 daqiqadan keyin kartochkalarda qayta chiqadi.",
@@ -204,7 +205,8 @@ TRANSLATIONS["ru"].update({
     "Not enough items for a test yet: you need at least 2 different items of the same type.":
         "Недостаточно записей для теста: нужно минимум 2 разные записи одного типа.",
     "Which term matches this meaning?": "Какому термину соответствует это значение?",
-    "Which term fits the blank?": "Какой термин подходит в пропуск?",
+    "Which term best completes this passage?": "Какой термин лучше всего подходит по смыслу?",
+    "What does this idea mean in this context?": "Что означает эта идея в данном контексте?",
     "Which passage does this explanation belong to?": "К какому фрагменту относится это объяснение?",
     "Items you missed will come back in flashcards in 10 minutes.":
         "Записи с ошибками снова появятся в карточках через 10 минут.",

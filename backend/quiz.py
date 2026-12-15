@@ -1,4 +1,4 @@
-"""AI'siz testlar: 3 xil savol, variantlar foydalanuvchining o'z yozuvlaridan olinadi."""
+"""AI'siz testlar: savollar va chalg'ituvchilar foydalanuvchining yozuvlaridan tuziladi."""
 import random
 import re
 import secrets
@@ -16,14 +16,46 @@ BLANK = "_____"
 # Inglizcha kalitlar, shablonda tarjima qilinadi
 PROMPTS = {
     "meaning_to_word": "Which term matches this meaning?",
-    "fill_blank": "Which term fits the blank?",
+    "fill_blank": "Which term best completes this passage?",
+    "context_to_meaning": "What does this idea mean in this context?",
     "explanation_to_sentence": "Which passage does this explanation belong to?",
+}
+
+STOP_WORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in",
+    "into", "is", "it", "of", "on", "or", "that", "the", "this", "to", "was",
+    "were", "with", "which", "what", "when", "where", "while", "than", "then",
 }
 
 
 def short_meaning(item) -> str:
     m = meaning_of(item["meaning"])
-    return m["short"] or m["explanation"]
+    return (m["short"] or m["explanation"] or m.get("expansion")
+            or next((s.get("definition", "") for s in m.get("senses", [])
+                     if s.get("definition")), ""))
+
+
+def _meaning_text(item) -> str:
+    m = meaning_of(item["meaning"])
+    parts = [m.get("short", ""), m.get("explanation", ""), m.get("expansion") or ""]
+    parts.extend(s.get("definition", "") for s in m.get("senses", []))
+    return " ".join(part for part in parts if part)
+
+
+def _tokens(text: str) -> set[str]:
+    return {
+        token for token in re.findall(r"[^\W_]{2,}", (text or "").lower())
+        if token not in STOP_WORDS
+    }
+
+
+def _similarity(item, other) -> float:
+    """Rank distractors by overlap in their saved explanations, not random item kind."""
+    left = _tokens(_meaning_text(item))
+    right = _tokens(_meaning_text(other))
+    if not left or not right:
+        return 0.0
+    return len(left & right) / len(left | right)
 
 
 def _word_re(word: str):
@@ -38,7 +70,12 @@ def mask(text: str, word: str) -> str:
 def blank_context(item) -> str | None:
     ctx = item["context"] or ""
     rx = _word_re(item["text"])
-    return rx.sub(BLANK, ctx, count=1) if rx.search(ctx) else None
+    if len(ctx) < 50 or len(rx.findall(ctx)) != 1:
+        return None
+    masked = rx.sub(BLANK, ctx, count=1)
+    if len(_tokens(masked)) < 7:
+        return None
+    return masked
 
 
 def label(item) -> str:
@@ -60,17 +97,41 @@ def _load_items(user_id: int, notebook_id: int | None):
 
 
 def _distractors(item, same: list, k: int) -> list:
-    """Bir xil turdagi, matni takrorlanmaydigan noto'g'ri variantlar."""
+    """Pick plausible distractors from items with related saved meanings."""
     seen = {item["text"].strip().lower()}
-    out = []
-    for o in random.sample(same, len(same)):
+    candidates = []
+    for o in same:
         key = o["text"].strip().lower()
         if key not in seen:
             seen.add(key)
-            out.append(o)
-            if len(out) == k:
-                break
-    return out
+            candidates.append(o)
+    if len(candidates) <= k:
+        return candidates
+
+    ranked = sorted(candidates, key=lambda o: _similarity(item, o), reverse=True)
+    # Randomize among the nearest matches so repeated quizzes are not identical.
+    pool = ranked[:max(k, min(len(ranked), k * 3))]
+    return random.sample(pool, k)
+
+
+def _question_types(item) -> list[str]:
+    if item["kind"] == "passage":
+        return ["explanation_to_sentence"] if len(_meaning_text(item).strip()) >= 20 else []
+
+    types = []
+    definition = mask(short_meaning(item), item["text"])
+    if len(_tokens(definition)) >= 3:
+        types.extend(("meaning_to_word", "context_to_meaning"))
+    if blank_context(item):
+        types.append("fill_blank")
+    return types
+
+
+def _answer_label(item, question_type: str) -> str:
+    if question_type == "context_to_meaning":
+        text = mask(short_meaning(item), item["text"])
+        return text if len(text) <= 220 else text[:220] + "…"
+    return label(item)
 
 
 def build_quiz(user_id: int, notebook_id: int | None = None, size: int = QUIZ_SIZE):
@@ -83,13 +144,12 @@ def build_quiz(user_id: int, notebook_id: int | None = None, size: int = QUIZ_SI
 
     questions = []
     for it in sorted(items, key=lambda i: (i["due"] > now, random.random())):
+        types = _question_types(it)
+        if not types:
+            continue
         others = _distractors(it, by_kind[it["kind"]], OPTIONS - 1)
         if not others:
             continue
-        if it["kind"] != "passage":
-            types = ["meaning_to_word"] + (["fill_blank"] if blank_context(it) else [])
-        else:
-            types = ["explanation_to_sentence"]
         options = [o["id"] for o in others] + [it["id"]]
         random.shuffle(options)
         questions.append({"item_id": it["id"], "type": random.choice(types), "options": options})
@@ -121,6 +181,8 @@ def question_views(user_id: int, questions: list) -> list:
             continue  # yozuv o'chirib yuborilgan
         if q["type"] == "fill_blank":
             body = blank_context(it) or mask(short_meaning(it), it["text"])
+        elif q["type"] == "context_to_meaning":
+            body = it["context"] or it["text"]
         elif q["type"] == "meaning_to_word":
             body = mask(short_meaning(it), it["text"])
         else:
@@ -131,7 +193,7 @@ def question_views(user_id: int, questions: list) -> list:
             "type": q["type"],
             "prompt": PROMPTS[q["type"]],
             "body": body,
-            "options": [{"pos": p, "id": o, "label": label(items[o])}
+            "options": [{"pos": p, "id": o, "label": _answer_label(items[o], q["type"])}
                         for p, o in enumerate(q["options"]) if o in items],
         })
     return views
