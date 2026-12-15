@@ -1,3 +1,3 @@
-export const SERVER = "http://localhost:8000";
+export const SERVER = "https://highliyt-production.up.railway.app";
 
 export const SITE_COOKIE = "token";
