@@ -201,8 +201,32 @@ async function highlights({ url }) {
   }
 }
 
-async function removeItem({ id }) {
-  await api(`/api/items/${Number(id)}`, { method: "DELETE" });
+function numericItemId(value) {
+  const id = typeof value === "number" ? value
+    : typeof value === "string" && /^\d+$/.test(value) ? Number(value) : NaN;
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+async function resolveItemId(value, sender) {
+  const id = numericItemId(value);
+  if (id !== null) return id;
+
+  const label = String(value ?? "").trim().toLocaleLowerCase();
+  const url = sender?.tab?.url;
+  if (label && url) {
+    const items = await highlights({ url });
+    const matches = items.filter((item) => [item.title, item.highlight?.exact].some((text) =>
+      typeof text === "string" && text.trim().toLocaleLowerCase() === label));
+    const ids = [...new Set(matches.map((item) => numericItemId(item.id)).filter((itemId) => itemId !== null))];
+    if (ids.length === 1) return ids[0];
+  }
+
+  throw new AppError("Could not identify this saved highlight. Reload the page and try again.");
+}
+
+async function removeItem({ id }, sender) {
+  const itemId = await resolveItemId(id, sender);
+  await api(`/api/items/${itemId}`, { method: "DELETE" });
   notebookCache = null;
   return { ok: true };
 }
@@ -239,7 +263,7 @@ Return ONLY one JSON object, no markdown:
 - title: a short label for a notebook (max 80 characters): the fragment itself, plus a translation in brackets if the answer language differs.
 - short: one sentence with the meaning in this document.
 - explanation: 2-4 short, plain sentences for a first-year student. Explain the meaning, not the grammar. Keep technical terms in their original form in brackets. No markdown.
-- tags: 2-3 topic tags in English, lowercase, words joined with "-".`;
+- tags: 2-3 topic tags in English, lowercase, words joined by "-".`;
 
   const parts = [];
   if (doc.title) parts.push(`DOCUMENT TITLE: ${clip(doc.title, 200)}`);
@@ -370,7 +394,10 @@ const handlers = {
   login, logout, testKey, explain, createNotebook, saveItem, highlights, removeItem,
   listModels: popupListModels,
   notebooks: getNotebooks,
-  openItem: async ({ id }) => { await chrome.tabs.create({ url: `${SERVER}/item/${Number(id)}` }); },
+  openItem: async ({ id }, sender) => {
+    const itemId = await resolveItemId(id, sender);
+    await chrome.tabs.create({ url: `${SERVER}/item/${itemId}` });
+  },
 };
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -381,7 +408,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return false;
   }
   ready
-    .then(() => handler(msg))
+    .then(() => handler(msg, sender))
     .then(
       (data) => sendResponse({ ok: true, data: data ?? null }),
       (err) => sendResponse({ ok: false, error: err?.message || String(err), status: err?.status ?? 0 }),
